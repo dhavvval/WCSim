@@ -386,17 +386,25 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
   // daughter is placed.
   const G4double bgoHalfLengthZ = 2.5 * cm;
 
-  // PTFE wrap around the BGO (barrel and both caps). The reflection is set by
-  // the wrapSurface REFLECTIVITY, not by this thickness; it is kept thin
-  // (the front cap is a ring around the PMT front face).
-  const G4double wrapThickness = 0.01 * mm;
+  // PTFE wrap around the BGO (barrel, back cap and a front ring around the
+  // PMT), as the BGOg4Sim tape: separated from the crystal by an air gap, so
+  // photons leaving the BGO first see the BGO/air interface (Fresnel and
+  // total internal reflection) and only those that cross the gap reach the
+  // wrap surface. Thicknesses copy BGOg4Sim (barrel Tape_thickness/2, caps
+  // 2 * Tape_thickness); the reflection is set by the wrapSurface
+  // REFLECTIVITY, not by these thicknesses.
+  const G4double wrapGap = 0.1 * mm;
+  const G4double wrapBarrelThickness = 0.05 * mm;
+  const G4double wrapCapThickness = 0.2 * mm;
+  // Outer face of each cap: BGO end face + gap + cap.
+  const G4double wrapCapOuterOffset = wrapGap + wrapCapThickness;
 
   const G4double sourceShieldRadius = 26.025 * mm;
   const G4double sourceShieldHalfThickness = 0.5 * 11.63 * mm;
   const G4double sourceCapsuleHalfLength = 5.0 * mm;
   // Steel disk flush against the PTFE back cap.
   const G4double sourceShieldFrontZ =
-      -bgoHalfLengthZ - wrapThickness;
+      -bgoHalfLengthZ - wrapCapOuterOffset;
   const G4double sourceShieldZ =
       sourceShieldFrontZ - sourceShieldHalfThickness;
   const G4double sourceShieldBackZ =
@@ -532,7 +540,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
         "bgoLogical");
    scoringVolume_->SetVisAttributes(MakeVisAttributes(G4Colour(0.05, 0.25, 1.0, 0.38)));
 
-  G4VPhysicalVolume* bgoPhysical = new G4PVPlacement(
+  new G4PVPlacement(
     nullptr,
     inCavity(0.0),
     scoringVolume_,
@@ -649,7 +657,8 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
   
   //const std::vector<G4double> tefRefractiveIndex(n_entries,1.35);
   //const std::vector<G4double> tefAbsorptionLength(n_entries,1e-6*m);
-  const std::vector<G4double> tefReflectance(n_entries,0.9);
+  // PTFE reflectance 0.99 (BGOg4Sim uses 0.9).
+  const std::vector<G4double> tefReflectance(n_entries,0.99);
   const std::vector<G4double> tefEfficiency(n_entries,0.0);
 
   G4MaterialPropertiesTable* wrapMpt = new G4MaterialPropertiesTable;
@@ -662,10 +671,14 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
   wrapSurface->SetType(dielectric_metal);
   wrapSurface->SetFinish(ground);
   wrapSurface->SetModel(glisur);
+  wrapSurface->SetPolish(0.9);  // as BGOg4Sim's PTFE_OptSurf
   wrapSurface->SetMaterialPropertiesTable(wrapMpt);
 
-  const G4double wrapOuterRadius = bgoMaxRadius + wrapThickness;
-  const G4double wrapHalfThickness = 0.5 * wrapThickness;
+  const G4double wrapInnerRadius = bgoMaxRadius + wrapGap;
+  const G4double wrapOuterRadius = wrapInnerRadius + wrapBarrelThickness;
+  const G4double wrapBarrelHalfLength = bgoHalfLengthZ + wrapGap;
+  const G4double wrapCapHalfThickness = 0.5 * wrapCapThickness;
+  const G4double wrapCapCentreOffset = wrapGap + wrapCapHalfThickness;
   // BGOg4Sim PMT radius; the front cap opens only over the PMT, as the
   // reference tape top disk does.
   const G4double referencePmtRadius = 12.25 * mm;
@@ -673,9 +686,9 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
 
   G4Tubs* wrapBarrelSolid = new G4Tubs(
       "BgoTeflonBarrelWrapSolid",
-      bgoMaxRadius,
+      wrapInnerRadius,
       wrapOuterRadius,
-      bgoHalfLengthZ,
+      wrapBarrelHalfLength,
       0.0 * deg,
       360.0 * deg);
 
@@ -700,7 +713,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
       "BgoTeflonBackCapSolid",
       0.0 * cm,
       wrapOuterRadius,
-      wrapHalfThickness,
+      wrapCapHalfThickness,
       0.0 * deg,
       360.0 * deg);
 
@@ -713,7 +726,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
 
   G4VPhysicalVolume* wrapBackCapPhysical = new G4PVPlacement(
       nullptr,
-      inCavity(-bgoHalfLengthZ - wrapHalfThickness),
+      inCavity(-bgoHalfLengthZ - wrapCapCentreOffset),
       wrapBackCapLogical,
       "BgoTeflonBackCapPhysical",
       cavityLogical,
@@ -725,7 +738,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
       "BgoTeflonFrontCapSolid",
       frontCapInnerRadius,
       wrapOuterRadius,
-      wrapHalfThickness,
+      wrapCapHalfThickness,
       0.0 * deg,
       360.0 * deg);
 
@@ -738,7 +751,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
 
   G4VPhysicalVolume* wrapFrontCapPhysical = new G4PVPlacement(
       nullptr,
-      inCavity(bgoHalfLengthZ + wrapHalfThickness),
+      inCavity(bgoHalfLengthZ + wrapCapCentreOffset),
       wrapFrontCapLogical,
       "BgoTeflonFrontCapPhysical",
       cavityLogical,
@@ -746,21 +759,25 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
       0,
       true);
 
+  // The surfaces sit on the air side of the gap (cavity -> wrap), as
+  // BGOg4Sim's World -> Tape surface. The BGO/air interface has no surface:
+  // Geant4 treats it as a polished dielectric boundary. Photons in the
+  // central bore (cavity air) also reflect off the back cap.
   new G4LogicalBorderSurface(
-      "BgoToTeflonBarrelWrapSurface",
-      bgoPhysical,
+      "CavityToTeflonBarrelWrapSurface",
+      cavityPhysical,
       wrapBarrelPhysical,
       wrapSurface);
 
   new G4LogicalBorderSurface(
-      "BgoToTeflonBackCapSurface",
-      bgoPhysical,
+      "CavityToTeflonBackCapSurface",
+      cavityPhysical,
       wrapBackCapPhysical,
       wrapSurface);
 
   new G4LogicalBorderSurface(
-      "BgoToTeflonFrontCapSurface",
-      bgoPhysical,
+      "CavityToTeflonFrontCapSurface",
+      cavityPhysical,
       wrapFrontCapPhysical,
       wrapSurface);
 
@@ -816,7 +833,7 @@ G4LogicalVolume* AmBeTaggerGeometry::Build(
   // reach it are absorbed.
   const G4double pmtFoamInnerRadius = referencePmtRadius;
   const G4double pmtFoamOuterRadius = outerPvcInnerRadius;
-  const G4double pmtFoamBackZ = bgoFrontZ + wrapThickness;
+  const G4double pmtFoamBackZ = bgoFrontZ + wrapCapOuterOffset;
   const G4double pmtFoamHalfLength =
       0.5 * (readoutPvcHolderFrontZ - pmtFoamBackZ);
   const G4double pmtFoamZ = pmtFoamBackZ + pmtFoamHalfLength;

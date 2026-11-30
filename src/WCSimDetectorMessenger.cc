@@ -87,14 +87,49 @@ WCSimDetectorMessenger::WCSimDetectorMessenger(WCSimDetectorConstruction* WCSimD
   SavePi0->SetParameterName("SavePi0",false);
   SavePi0->SetCandidates("true false");
   SavePi0->AvailableForStates(G4State_PreInit, G4State_Idle);
-  
+
   SaveCapture = new G4UIcmdWithAString("/WCSim/SaveCapture", this);
   SaveCapture->SetGuidance("true or false");
   SaveCapture->SetParameterName("SaveCapture",false);
   SaveCapture->SetCandidates("true false");
   SaveCapture->AvailableForStates(G4State_PreInit, G4State_Idle);
-  
-  
+
+  // Options for AmBeTagger -------------------------------------------------------
+  AmBeDir = new G4UIdirectory("/WCSim/AmBe/");
+  AmBeDir->SetGuidance("AmBe source/tagger geometry commands");
+
+  IncludeAmBeTagger = new G4UIcmdWithABool("/WCSim/AmBe/IncludeAmBeTagger",this);
+  IncludeAmBeTagger->SetGuidance("true or false | Add the AmBe tagger to the tank. This option has to be set in: jobOptions.mac");
+  IncludeAmBeTagger->SetParameterName("IncludeAmBeTagger",false);
+  IncludeAmBeTagger->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+  taggerPosition = new G4UIcmdWith3VectorAndUnit("/WCSim/AmBe/TaggerPosition",this);
+  taggerPosition->SetGuidance("Set tagger position (BGO centre) in the tank water (WCBarrel) frame. This option has to be set in: jobOptions.mac");
+  taggerPosition->SetParameterName("x","y","z",false);
+  taggerPosition->SetDefaultUnit("cm");
+  taggerPosition->SetUnitCategory("Length");
+  taggerPosition->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+  taggerRotation = new G4UIcmdWith3VectorAndUnit("/WCSim/AmBe/TaggerRotation",this);
+  taggerRotation->SetGuidance("Set tagger rotation about the WCBarrel axes (X, then Y, then Z). This option has to be set in: jobOptions.mac");
+  taggerRotation->SetParameterName("rotX", "rotY", "rotZ",false);
+  taggerRotation->SetDefaultUnit("deg");
+  taggerRotation->SetUnitCategory("Angle");
+  taggerRotation->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+  bypassQEForPrimaryPhotons = new G4UIcmdWithABool("/WCSim/AmBe/BypassQEForPrimaryPhotons",this);
+  bypassQEForPrimaryPhotons->SetGuidance("true or false | Debug: do not apply stacking-level QE culling to primary optical photons (e.g. photon gun aimed at the tagger PMT). Default: false");
+  bypassQEForPrimaryPhotons->SetParameterName("BypassQEForPrimaryPhotons",true);
+  bypassQEForPrimaryPhotons->SetDefaultValue(false);
+  bypassQEForPrimaryPhotons->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+  taggerStackingQE = new G4UIcmdWithABool("/WCSim/AmBe/TaggerStackingQE",this);
+  taggerStackingQE->SetGuidance("true or false | Cull optical photons born in the tagger BGO at birth with probability 1 - QE_max (R1398-04 peak QE) and accept them at the photocathode with probability QE(E)/QE_max. Same photoelectron statistics, ~4x fewer photons tracked; BGO tracked/created then reads ~QE_max. false: track every BGO photon and apply the full QE(E) at the photocathode. Default: true");
+  taggerStackingQE->SetParameterName("TaggerStackingQE",true);
+  taggerStackingQE->SetDefaultValue(true);
+  taggerStackingQE->AvailableForStates(G4State_PreInit, G4State_Idle);
+
+  //-----------------------------------------------------------------
   PMTQEMethod = new G4UIcmdWithAString("/WCSim/PMTQEMethod", this);
   PMTQEMethod->SetGuidance("Set the PMT configuration.");
   PMTQEMethod->SetGuidance("Available options are:\n"
@@ -202,11 +237,15 @@ WCSimDetectorMessenger::~WCSimDetectorMessenger()
   delete PMTCollEff;
   delete waterTank_Length;
   delete WCVisChoice;
-
   delete tubeCmd;
+  delete IncludeAmBeTagger;
+  delete taggerPosition;
+  delete taggerRotation;
+  delete bypassQEForPrimaryPhotons;
+  delete taggerStackingQE;
+  delete AmBeDir;
   delete distortionCmd;
   delete WCSimDir;
-  
   delete WCConstruct;
 }
 
@@ -273,6 +312,29 @@ void WCSimDetectorMessenger::SetNewValue(G4UIcommand* command,G4String newValue)
 	  }else{
 	    
 	  }
+	}
+
+	if (command == IncludeAmBeTagger){
+		G4cout << "Include AmBe Tagger geometry: " << newValue << G4endl;
+		WCSimDetector->SetIncludeAmBeTagger(IncludeAmBeTagger->GetNewBoolValue(newValue));
+	}
+
+	if (command == taggerPosition){
+		WCSimDetector->SetTaggerPosition(taggerPosition->GetNew3VectorValue(newValue));
+	}
+
+	if (command==taggerRotation){
+		WCSimDetector->SetTaggerRotation(taggerRotation->GetNew3VectorValue(newValue));
+	}
+
+	if (command == bypassQEForPrimaryPhotons){
+		G4cout << "Bypass stacking QE for primary optical photons: " << newValue << G4endl;
+		WCSimDetector->SetBypassQEForPrimaryPhotons(bypassQEForPrimaryPhotons->GetNewBoolValue(newValue));
+	}
+
+	if (command == taggerStackingQE){
+		G4cout << "AmBe tagger stacking-level QE culling of BGO photons: " << newValue << G4endl;
+		WCSimDetector->SetTaggerStackingQE(taggerStackingQE->GetNewBoolValue(newValue));
 	}
 
 	if (command == SaveCapture){

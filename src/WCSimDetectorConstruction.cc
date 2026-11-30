@@ -85,6 +85,11 @@ WCSimDetectorConstruction::WCSimDetectorConstruction(G4int DetConfig,WCSimTuning
   //SetANNIEPhase2Geometryv6();
   SetANNIEPhase2Geometryv7();
 
+  // Set whether or not to include AmBeTagger
+  SetIncludeAmBeTagger(false);
+  SetBypassQEForPrimaryPhotons(false);
+  SetTaggerStackingQE(true);
+
   //----------------------------------------------------- 
   // Set whether or not Pi0-specific info is saved
   //-----------------------------------------------------

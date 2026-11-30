@@ -3,6 +3,9 @@
 #include <stdio.h>
 
 #include "WCSimSteppingAction.hh"
+#include "WCSimEventAction.hh"
+#include "WCSimDetectorConstruction.hh"
+
 #include "G4ParticleDefinition.hh"
 #include "G4ParticleTypes.hh"
 #include "G4Track.hh"
@@ -15,6 +18,71 @@
 #include "G4SDManager.hh"
 #include "G4RunManager.hh"
 #include "G4OpBoundaryProcess.hh"
+#include "G4LossTableManager.hh"
+#include "G4EmSaturation.hh"
+#include "G4OpticalPhoton.hh"
+#include "G4ProcessManager.hh"
+
+
+namespace
+{
+// Boundary process of optical photons, looked up once from the photon's own
+// process list (independent of which particle steps first).
+G4OpBoundaryProcess* TaggerOpBoundary()
+{
+  static G4ThreadLocal G4OpBoundaryProcess* opBoundary = nullptr;
+  if(!opBoundary){
+    G4ProcessManager* pm = G4OpticalPhoton::Definition()->GetProcessManager();
+    if(!pm) return nullptr;
+    G4ProcessVector* pv = pm->GetProcessList();
+    for(G4int i = 0; i < pv->size(); ++i){
+      if((*pv)[i]->GetProcessName() == "OpBoundary"){
+        opBoundary = static_cast<G4OpBoundaryProcess*>((*pv)[i]);
+        break;
+      }
+    }
+  }
+  return opBoundary;
+}
+}
+
+G4bool WCSimSteppingAction::TaggerPmtReadout(const G4Step* aStep)
+{
+  G4LogicalVolume* planeVol = DetectorConstruction_->GetTaggerPmtPlane();
+  if(!planeVol) return false;
+
+  // Only steps that end on a boundary where the photon was transmitted. A
+  // reflected photon also ends its step with the next volume as post-step
+  // volume, then steps back with zero length, so the volume alone is not
+  // enough.
+  const G4StepPoint* post = aStep->GetPostStepPoint();
+  if(post->GetStepStatus() != fGeomBoundary) return false;
+  G4OpBoundaryProcess* opBoundary = TaggerOpBoundary();
+  if(!opBoundary || opBoundary->GetStatus() != FresnelRefraction) return false;
+
+  G4VPhysicalVolume* postPV = post->GetTouchableHandle()->GetVolume();
+  if(!postPV || postPV->GetLogicalVolume() != planeVol) return false;
+  G4Track* track = aStep->GetTrack();
+
+  // PMT: count, apply the QE, kill. Photoelectrons only for photons born in
+  // the BGO; others (e.g. tank light) were already QE-culled by
+  // WCSimStackingAction and are only killed.
+  if(track->GetLogicalVolumeAtVertex() == DetectorConstruction_->GetBGOScoringVol()){
+    EventAction_->AddTaggerPmtPhoton();
+    // Secondaries born in the BGO were already culled at QE_max by
+    // WCSimStackingAction when TaggerStackingQE is on: apply only the
+    // remainder QE(E)/QE_max. Primaries (photon gun) were not culled there.
+    const G4bool culledAtBirth =
+        DetectorConstruction_->GetTaggerStackingQE() && track->GetCreatorProcess() != nullptr;
+    const G4double energy = track->GetKineticEnergy();
+    const G4bool producesPE = culledAtBirth
+        ? TaggerPmtResponse_.ProducesPhotoelectronAfterCulling(energy)
+        : TaggerPmtResponse_.ProducesPhotoelectron(energy);
+    if(producesPE) EventAction_->AddTaggerPhotoelectron(track->GetGlobalTime());
+  }
+  track->SetTrackStatus(fStopAndKill);
+  return true;
+}
 
 
 void WCSimSteppingAction::UserSteppingAction(const G4Step* aStep)
@@ -22,6 +90,48 @@ void WCSimSteppingAction::UserSteppingAction(const G4Step* aStep)
   //return;    // disable while investigating differences in validation plots.
 
   G4Track* track = aStep->GetTrack();
+
+  // AmBe tagger: PMT light readout. A counted photon is killed, so nothing
+  // below (BGO counters, boundary bookkeeping) applies to it.
+  if(track->GetDefinition() == G4OpticalPhoton::Definition() && TaggerPmtReadout(aStep)){
+    fExpectedNextStatus = Undefined;
+    return;
+  }
+
+  // Draft for AmBe
+  G4VPhysicalVolume* prePhysicalVolume =
+      aStep->GetPreStepPoint()->GetTouchableHandle()->GetVolume();
+
+  if(prePhysicalVolume->GetLogicalVolume()==DetectorConstruction_->GetBGOScoringVol()){
+    if(track->GetDefinition() != G4OpticalPhoton::Definition()){
+      EventAction_->AddBGOEnergyDeposit(aStep->GetTotalEnergyDeposit());
+      // Birks-quenched energy, computed with the same call G4Scintillation
+      // uses when a saturation model is attached to it
+      EventAction_->AddBGOVisibleEnergy(
+          G4LossTableManager::Instance()->EmSaturation()->VisibleEnergyDeposition(aStep));
+
+      // Optical photons created in the BGO during this step, before any
+      // culling in WCSimStackingAction
+      const std::vector<const G4Track*>* secondaries = aStep->GetSecondaryInCurrentStep();
+      for(size_t i = 0; i < secondaries->size(); ++i){
+        const G4Track* secondary = (*secondaries)[i];
+        if(secondary->GetDefinition() != G4OpticalPhoton::Definition()) continue;
+        const G4VProcess* creator = secondary->GetCreatorProcess();
+        if(!creator) continue;
+        if(creator->GetProcessName() == "Scintillation") EventAction_->AddBGOScintPhoton();
+        else if(creator->GetProcessName() == "Cerenkov") EventAction_->AddBGOCherPhoton();
+      }
+    }
+    // First step of a photon that starts in the BGO: it was born there and
+    // survived the stacking action (killed photons never take a step)
+    else if(track->GetCurrentStepNumber() == 1){
+      EventAction_->AddBGOTrackedPhoton();
+    }
+  }
+
+  //G4VPhysicalVolume* thePrePV = aStep->GetPreStepPoint()->GetPhysicalVolume();
+
+
 //  G4VPhysicalVolume* thePostPV = aStep->GetPostStepPoint()->GetPhysicalVolume();
 
   // For estimating tank energy loss vs digits, need an accurate energy on tank exit - kill particle on

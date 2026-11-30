@@ -40,6 +40,30 @@ G4ClassificationOfNewTrack WCSimStackingAction::ClassifyNewTrack
       // XQ: get the maximum QE and multiply it by the ratio
       // only work for the range between 240 nm and 660 nm for now 
       // Even with WLS
+
+      // Debug: primary photons (no creator process) skip QE culling if requested
+      // via /WCSim/AmBe/BypassQEForPrimaryPhotons true
+      if(aTrack->GetCreatorProcess()==nullptr && DetConstruct->GetBypassQEForPrimaryPhotons()){
+        return classification;
+      }
+
+      // Optical photons born in the AmBe tagger BGO: the tank PMT QE does not
+      // apply. With /WCSim/AmBe/TaggerStackingQE true they are kept with
+      // probability QE_max of the tagger PMT, and WCSimSteppingAction accepts
+      // them at the photocathode with QE(E)/QE_max; otherwise all are tracked.
+      // Primaries have no touchable yet, so GetVolume() is null and they never
+      // get here (the photocathode then applies the full QE to them).
+      G4VPhysicalVolume* volume = aTrack->GetVolume();
+      G4LogicalVolume* bgoVol = DetConstruct->GetBGOScoringVol();
+      if(volume && bgoVol && volume->GetLogicalVolume() == bgoVol){
+        if(DetConstruct->GetTaggerStackingQE() &&
+           G4UniformRand() > TaggerPmtResponse.MaxQuantumEfficiency()){
+          classification = fKill;
+        }
+        return classification;
+      }
+
+
       G4float photonWavelength = (2.0*M_PI*197.3)/(aTrack->GetTotalEnergy()/CLHEP::eV);
       //G4float ratio = 1.; //1./(1.0-0.25); ??? increase the reported QE? Why???
       G4float ratio=1.;

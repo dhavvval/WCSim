@@ -25,6 +25,12 @@
 #Tilt angles [deg] are read from the last column of PMTPositions_Scan.txt
 /WCSim/tuning/PMTtilt 0
 
+#Tank PMT angular collection efficiency (R5912, MiniBooNE) on (1) or off (0); needs /WCSim/PMTCollEff on
+/WCSim/tuning/PMTAngularCE 1
+
+#File with the PMT-wise Q.E. factors (used when PMTwiseQE is 1)
+/WCSim/tuning/PMTwiseQEFile pmt_qe.txt
+
 # Parameters to set up Top Veto - jl145
 # Set to "1" to turn on top veto.
 /WCSim/tuning/topveto 0

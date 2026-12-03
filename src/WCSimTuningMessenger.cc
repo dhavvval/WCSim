@@ -6,6 +6,7 @@
 #include "G4UIparameter.hh"
 #include "G4UIcmdWithADouble.hh"
 #include "G4UIcmdWithABool.hh" //jl145
+#include "G4UIcmdWithAString.hh"
 
 
 WCSimTuningMessenger::WCSimTuningMessenger(WCSimTuningParameters* WCTuningPars):WCSimTuningParams(WCTuningPars) { 
@@ -87,6 +88,16 @@ WCSimTuningMessenger::WCSimTuningMessenger(WCSimTuningParameters* WCTuningPars):
   PMTTilt->SetParameterName("PMTTilt",true);
   PMTTilt->SetDefaultValue(0);
 
+  PMTAngularCE = new G4UIcmdWithABool("/WCSim/tuning/PMTAngularCE",this);
+  PMTAngularCE->SetGuidance("Tank PMTs use the R5912 (MiniBooNE) angular collection efficiency (needs /WCSim/PMTCollEff on)");
+  PMTAngularCE->SetParameterName("PMTAngularCE",true);
+  PMTAngularCE->SetDefaultValue(0);
+
+  PMTwiseQEFile = new G4UIcmdWithAString("/WCSim/tuning/PMTwiseQEFile",this);
+  PMTwiseQEFile->SetGuidance("File with the PMT-wise Q.E. factors, read at detector construction when PMTwiseQE is on");
+  PMTwiseQEFile->SetParameterName("PMTwiseQEFile",true);
+  PMTwiseQEFile->SetDefaultValue("pmt_qe.txt");
+
   //jl145 - for Top Veto
   TVSpacing = new G4UIcmdWithADouble("/WCSim/tuning/tvspacing",this);
   TVSpacing->SetGuidance("Set the Top Veto PMT Spacing, in cm.");
@@ -127,6 +138,8 @@ WCSimTuningMessenger::~WCSimTuningMessenger()
   delete QeratioWB;
   delete PMTwiseQE;
   delete PMTTilt;
+  delete PMTAngularCE;
+  delete PMTwiseQEFile;
 
 
   //Dedicated tuning variables for ratpac comparisons
@@ -287,6 +300,19 @@ void WCSimTuningMessenger::SetNewValue(G4UIcommand* command,G4String newValue)
        printf("Turning individual PMT tilts On\n");
      else
        printf("Turning individual PMT tilts Off\n");
+   }
+
+  else if (command == PMTAngularCE){
+     WCSimTuningParams->SetPMTAngularCE(PMTAngularCE->GetNewBoolValue(newValue));
+     if (PMTAngularCE->GetNewBoolValue(newValue))
+       printf("Turning tank PMT angular collection efficiency On\n");
+     else
+       printf("Turning tank PMT angular collection efficiency Off\n");
+   }
+
+  else if (command == PMTwiseQEFile){
+     WCSimTuningParams->SetPMTwiseQEFile(newValue);
+     printf("Setting PMT-wise Q.E. file %s\n",newValue.c_str());
    }
 
 

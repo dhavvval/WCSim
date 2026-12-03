@@ -58,6 +58,12 @@ public:
   G4bool GetPMTTilt() {return pmttilt;}
   void SetPMTTilt(G4bool tparam) {pmttilt = tparam;}
 
+  G4bool GetPMTAngularCE() {return pmtangularce;}
+  void SetPMTAngularCE(G4bool tparam) {pmtangularce = tparam;}
+
+  G4String GetPMTwiseQEFile() {return pmtwiseqefile;}
+  void SetPMTwiseQEFile(G4String fname) {pmtwiseqefile = fname;}
+
 
   //For Top Veto - jl145
   G4double GetTVSpacing() {return tvspacing;}
@@ -100,6 +106,8 @@ private:
   G4double QEratioWB;	//Factor by which the WB PMT Q.E. can be scaled
   G4bool PMTWiseQE;	//Should each PMT have its own Q.E. scaling?
   G4bool pmttilt;	//Should the individual PMT tilt angles (last column of PMTPositions_Scan.txt) be applied?
+  G4bool pmtangularce;	//Tank PMTs use the R5912 angular collection efficiency instead of their class table
+  G4String pmtwiseqefile;	//File with the PMT-wise Q.E. factors (read when PMTwiseQE is on)
 
   //RATPAC comparison variables
   G4int sim60;

@@ -26,6 +26,8 @@ WCSimTuningParameters::WCSimTuningParameters()
  QEratioWB=1.00;
  PMTWiseQE=false;
  pmttilt=false;
+ pmtangularce=false;
+ pmtwiseqefile="pmt_qe.txt";
 
  //jl145 - For Top Veto
  tvspacing = 100.0;

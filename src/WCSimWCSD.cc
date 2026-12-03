@@ -22,6 +22,21 @@
 #include "WCSimDetectorConstruction.hh"
 #include "WCSimTrackInformation.hh"
 
+namespace {
+  // MiniBooNE/MicroBooNE R5912 angular collection efficiency [%], 0-90 deg in 10 deg steps.
+  // Same linear interpolation as WCSimPMTObject::Interpolate_func.
+  G4float TankPMTAngularCE(G4float x){
+    static const G4float angle[10] = { 0., 10., 20., 30., 40., 50., 60., 70., 80., 90.};
+    static const G4float CE[10] = { 100., 99., 95., 90., 82., 74., 64., 53., 43., 33.};
+    if (x < angle[0] || x >= angle[9]) return 0;
+    for (int i=0; i<9; i++){
+      if (x >= angle[i] && x < angle[i+1])
+        return ((x-angle[i])/(angle[i+1]-angle[i])*CE[i+1] + (angle[i+1]-x)/(angle[i+1]-angle[i])*CE[i])/100.;
+    }
+    return 0;
+  }
+}
+
 WCSimWCSD::WCSimWCSD(G4String CollectionName, G4String name,WCSimDetectorConstruction* myDet, G4String detectorElement="tank")
 :G4VSensitiveDetector(name), detectorElement(detectorElement)
 {
@@ -206,7 +221,8 @@ G4bool WCSimWCSD::ProcessHits(G4Step* aStep, G4TouchableHistory*)
       // Retrieve the threshold of detection
       // -----------------------------------
       G4float effectiveAngularEfficiency;
-      if(isPMT) effectiveAngularEfficiency = fdet->GetPMTCollectionEfficiency(theta_angle, volumeName);
+      if(isPMT && detectorElement=="tank" && tuning->GetPMTAngularCE()) effectiveAngularEfficiency = TankPMTAngularCE(theta_angle);
+      else if(isPMT) effectiveAngularEfficiency = fdet->GetPMTCollectionEfficiency(theta_angle, volumeName);
       else      effectiveAngularEfficiency = fdet->GetLAPPDCollectionEfficiency(theta_angle, volumeName);
       
       // check if we pass the collection efficiency test
@@ -356,11 +372,14 @@ void WCSimWCSD::EndOfEvent(G4HCofThisEvent*)
 
 void WCSimWCSD::ReadInPMTWiseQE(){
 
-   std::ifstream pmtqefile("pmt_qe.txt");
+   WCSimTuningParameters *tuning = (WCSimTuningParameters*) fdet->Get_TuningParams();
+   G4String qefilename = tuning->GetPMTwiseQEFile();
+   std::ifstream pmtqefile(qefilename.c_str());
    if(!pmtqefile.is_open()){
-     G4cerr<<"WCSimWCSD::ReadInPMTWiseQE failed to find file 'pmt_qe.txt'"<<G4endl;
+     G4cerr<<"WCSimWCSD::ReadInPMTWiseQE failed to find file '"<<qefilename<<"'"<<G4endl;
      exit(1);
    }
+   G4cout<<"WCSimWCSD ("<<detectorElement<<"): reading PMT-wise Q.E. factors from "<<qefilename<<G4endl;
    double temp_qe;
    while (pmtqefile.good()){
      pmtqefile >> temp_qe;

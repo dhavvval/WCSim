@@ -12,6 +12,7 @@ class G4UIdirectory;
 class G4UIcommand;
 class G4UIcmdWithADouble;
 class G4UIcmdWithABool; //jl145
+class G4UIcmdWithAString;
 
 
 class WCSimTuningMessenger: public G4UImessenger
@@ -44,6 +45,8 @@ private:
   G4UIcmdWithADouble* QeratioWB;
   G4UIcmdWithABool *PMTwiseQE;
   G4UIcmdWithABool *PMTTilt;
+  G4UIcmdWithABool *PMTAngularCE;
+  G4UIcmdWithAString *PMTwiseQEFile;
 
   //RATPAC comparison commands
   G4UIcmdWithABool* MaterialRAT;

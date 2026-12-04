@@ -93,6 +93,11 @@ WCSimTuningMessenger::WCSimTuningMessenger(WCSimTuningParameters* WCTuningPars):
   PMTAngularCE->SetParameterName("PMTAngularCE",true);
   PMTAngularCE->SetDefaultValue(0);
 
+  PMTCheckOverlaps = new G4UIcmdWithABool("/WCSim/tuning/PMTCheckOverlaps",this);
+  PMTCheckOverlaps->SetGuidance("Geant4 overlap check at each tank PMT placement (default 1); G4 10.1 can spin forever in it");
+  PMTCheckOverlaps->SetParameterName("PMTCheckOverlaps",true);
+  PMTCheckOverlaps->SetDefaultValue(1);
+
   PMTwiseQEFile = new G4UIcmdWithAString("/WCSim/tuning/PMTwiseQEFile",this);
   PMTwiseQEFile->SetGuidance("File with the PMT-wise Q.E. factors, read at detector construction when PMTwiseQE is on");
   PMTwiseQEFile->SetParameterName("PMTwiseQEFile",true);
@@ -139,6 +144,7 @@ WCSimTuningMessenger::~WCSimTuningMessenger()
   delete PMTwiseQE;
   delete PMTTilt;
   delete PMTAngularCE;
+  delete PMTCheckOverlaps;
   delete PMTwiseQEFile;
 
 
@@ -308,6 +314,11 @@ void WCSimTuningMessenger::SetNewValue(G4UIcommand* command,G4String newValue)
        printf("Turning tank PMT angular collection efficiency On\n");
      else
        printf("Turning tank PMT angular collection efficiency Off\n");
+   }
+
+  else if (command == PMTCheckOverlaps){
+     WCSimTuningParams->SetPMTCheckOverlaps(PMTCheckOverlaps->GetNewBoolValue(newValue));
+     printf("Tank PMT placement overlap check %s\n", PMTCheckOverlaps->GetNewBoolValue(newValue) ? "On" : "Off");
    }
 
   else if (command == PMTwiseQEFile){

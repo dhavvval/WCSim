@@ -46,6 +46,7 @@ private:
   G4UIcmdWithABool *PMTwiseQE;
   G4UIcmdWithABool *PMTTilt;
   G4UIcmdWithABool *PMTAngularCE;
+  G4UIcmdWithABool *PMTCheckOverlaps;
   G4UIcmdWithAString *PMTwiseQEFile;
 
   //RATPAC comparison commands

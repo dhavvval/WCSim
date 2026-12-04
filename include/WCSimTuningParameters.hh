@@ -61,6 +61,9 @@ public:
   G4bool GetPMTAngularCE() {return pmtangularce;}
   void SetPMTAngularCE(G4bool tparam) {pmtangularce = tparam;}
 
+  G4bool GetPMTCheckOverlaps() {return pmtcheckoverlaps;}
+  void SetPMTCheckOverlaps(G4bool tparam) {pmtcheckoverlaps = tparam;}
+
   G4String GetPMTwiseQEFile() {return pmtwiseqefile;}
   void SetPMTwiseQEFile(G4String fname) {pmtwiseqefile = fname;}
 
@@ -107,6 +110,7 @@ private:
   G4bool PMTWiseQE;	//Should each PMT have its own Q.E. scaling?
   G4bool pmttilt;	//Should the individual PMT tilt angles (last column of PMTPositions_Scan.txt) be applied?
   G4bool pmtangularce;	//Tank PMTs use the R5912 angular collection efficiency instead of their class table
+  G4bool pmtcheckoverlaps;	//Geant4 overlap check at each tank PMT placement
   G4String pmtwiseqefile;	//File with the PMT-wise Q.E. factors (read when PMTwiseQE is on)
 
   //RATPAC comparison variables

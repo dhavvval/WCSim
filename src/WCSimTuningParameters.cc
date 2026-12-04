@@ -27,6 +27,7 @@ WCSimTuningParameters::WCSimTuningParameters()
  PMTWiseQE=false;
  pmttilt=false;
  pmtangularce=false;
+ pmtcheckoverlaps=true;
  pmtwiseqefile="pmt_qe.txt";
 
  //jl145 - For Top Veto

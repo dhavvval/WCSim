@@ -27,6 +27,7 @@
 
 #Tank PMT angular collection efficiency (R5912, MiniBooNE) on (1) or off (0); needs /WCSim/PMTCollEff on
 /WCSim/tuning/PMTAngularCE 1
+/WCSim/tuning/PMTCheckOverlaps 0	# overlap check at the 132 tank PMT placements off (G4 10.1 can spin forever in it); default 1
 
 #File with the PMT-wise Q.E. factors (used when PMTwiseQE is 1)
 /WCSim/tuning/PMTwiseQEFile pmt_qe.txt

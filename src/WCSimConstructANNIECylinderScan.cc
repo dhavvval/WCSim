@@ -292,7 +292,7 @@ G4LogicalVolume* WCSimDetectorConstruction::ConstructANNIECylinderScan()
 															logicWCBarrel,		//its mother volume
 															false,				//no boolean operations
 															PMTID,				//ID for this PMT (=channelkey in data)
-															true);				//check overlaps*/
+															WCSimTuningParams->GetPMTCheckOverlaps());	//check overlaps*/
 	}
 	pmt_position_file.close();
 	G4cout <<"Number of tilted PMTs: "<<n_tilted_pmts<<G4endl;

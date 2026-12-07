@@ -242,6 +242,11 @@ public:
   void SetTaggerStackingQE(G4bool choice){TaggerStackingQE = choice;}
   G4bool GetTaggerStackingQE() const {return TaggerStackingQE;}
 
+  // AmBe tagger: place the waveform window at the first 10 mV crossing
+  // anywhere in the event (BuildSelfTriggered) instead of at global -700 ns.
+  void SetTaggerSelfTrigger(G4bool choice){TaggerSelfTrigger = choice;}
+  G4bool GetTaggerSelfTrigger() const {return TaggerSelfTrigger;}
+
   void SetTaggerPosition(G4ThreeVector pos){taggerPosition = pos;}
   G4ThreeVector GetTaggerPosition(){return taggerPosition;}
 
@@ -298,6 +303,7 @@ private:
   G4bool IncludeAmBeTagger; 
   G4bool BypassQEForPrimaryPhotons;
   G4bool TaggerStackingQE;
+  G4bool TaggerSelfTrigger;
   G4RotationMatrix taggerRotation;
   G4ThreeVector taggerPosition; 
 

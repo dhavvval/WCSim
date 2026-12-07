@@ -1142,9 +1142,12 @@ void WCSimEventAction::EndOfEventAction(const G4Event* evt)
     // numbers) on a grid in Geant4 time units; store mV, ns and mV*ns.
     // Events without photoelectrons store an empty waveform and zeros.
     std::vector<double> waveformmV;
-    G4double peakmV = 0., peakTimeNs = 0., integralmVns = 0.;
+    G4double peakmV = 0., peakTimeNs = 0., integralmVns = 0., triggerTime = -1.;
     if(!TaggerPETimes.empty()){
-      waveformmV = TaggerWaveformBuilder.Build(TaggerPETimes);
+      if(detectorConstructor->GetTaggerSelfTrigger())
+        waveformmV = TaggerWaveformBuilder.BuildSelfTriggered(TaggerPETimes, triggerTime);
+      else
+        waveformmV = TaggerWaveformBuilder.Build(TaggerPETimes);
       const AmBeTagger::WaveformSummary wf =
           TaggerWaveformAnalyzer.Analyze(waveformmV, TaggerWaveformBuilder.SampleSpacing());
       for(size_t i = 0; i < waveformmV.size(); ++i) waveformmV[i] *= 1000.;
@@ -1157,6 +1160,7 @@ void WCSimEventAction::EndOfEventAction(const G4Event* evt)
     }
     GetRunAction()->SetTaggerWaveformData(TaggerPETimes.size(), peakmV, peakTimeNs,
                                           integralmVns, waveformmV);
+    GetRunAction()->SetTaggerTriggerTime(triggerTime >= 0. ? triggerTime / ns : -1.);
   }
   GetRunAction()->FillBGOBranches();
 

@@ -129,6 +129,12 @@ WCSimDetectorMessenger::WCSimDetectorMessenger(WCSimDetectorConstruction* WCSimD
   taggerStackingQE->SetDefaultValue(true);
   taggerStackingQE->AvailableForStates(G4State_PreInit, G4State_Idle);
 
+  taggerSelfTrigger = new G4UIcmdWithABool("/WCSim/AmBe/TaggerSelfTrigger",this);
+  taggerSelfTrigger->SetGuidance("true or false | Place the tagger waveform window at the first 10 mV crossing anywhere in the event (like the BGO self-trigger, e.g. a late neutron-capture gamma) and store its global time in tagger_wf_trigger_time. false: window fixed at global -700 to +2300 ns. Default: false");
+  taggerSelfTrigger->SetParameterName("TaggerSelfTrigger",true);
+  taggerSelfTrigger->SetDefaultValue(false);
+  taggerSelfTrigger->AvailableForStates(G4State_PreInit, G4State_Idle);
+
   //-----------------------------------------------------------------
   PMTQEMethod = new G4UIcmdWithAString("/WCSim/PMTQEMethod", this);
   PMTQEMethod->SetGuidance("Set the PMT configuration.");
@@ -243,6 +249,7 @@ WCSimDetectorMessenger::~WCSimDetectorMessenger()
   delete taggerRotation;
   delete bypassQEForPrimaryPhotons;
   delete taggerStackingQE;
+  delete taggerSelfTrigger;
   delete AmBeDir;
   delete distortionCmd;
   delete WCSimDir;
@@ -335,6 +342,11 @@ void WCSimDetectorMessenger::SetNewValue(G4UIcommand* command,G4String newValue)
 	if (command == taggerStackingQE){
 		G4cout << "AmBe tagger stacking-level QE culling of BGO photons: " << newValue << G4endl;
 		WCSimDetector->SetTaggerStackingQE(taggerStackingQE->GetNewBoolValue(newValue));
+	}
+
+	if (command == taggerSelfTrigger){
+		G4cout << "AmBe tagger self-trigger (waveform window at the first 10 mV crossing): " << newValue << G4endl;
+		WCSimDetector->SetTaggerSelfTrigger(taggerSelfTrigger->GetNewBoolValue(newValue));
 	}
 
 	if (command == SaveCapture){

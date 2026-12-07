@@ -89,6 +89,7 @@ WCSimDetectorConstruction::WCSimDetectorConstruction(G4int DetConfig,WCSimTuning
   SetIncludeAmBeTagger(false);
   SetBypassQEForPrimaryPhotons(false);
   SetTaggerStackingQE(true);
+  SetTaggerSelfTrigger(false);
 
   //----------------------------------------------------- 
   // Set whether or not Pi0-specific info is saved

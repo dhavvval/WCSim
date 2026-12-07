@@ -56,6 +56,7 @@ public:
     tagger_wf_integral = integralmVns;
     tagger_wf = waveformmV;
   }
+  void SetTaggerTriggerTime(double triggerTimeNs){ tagger_wf_trigger_time = triggerTimeNs; }
   // Must be called exactly once per event: wcsimT is filled branch by branch.
   void FillBGOBranches(){
     if(bgoedepbranch) bgoedepbranch->Fill();
@@ -68,6 +69,7 @@ public:
     if(taggerwfpeaktimebranch) taggerwfpeaktimebranch->Fill();
     if(taggerwfintegralbranch) taggerwfintegralbranch->Fill();
     if(taggerwfbranch) taggerwfbranch->Fill();
+    if(taggerwftrigtimebranch) taggerwftrigtimebranch->Fill();
   }
   TTree* GetGeoTree(){return geoTree;}
   TTree* GetOptionsTree(){return optionsTree;}
@@ -158,6 +160,8 @@ private:
   TBranch* taggerwfpeaktimebranch;
   TBranch* taggerwfintegralbranch;
   TBranch* taggerwfbranch;
+  double tagger_wf_trigger_time;  // self-trigger only: global time of the first 10 mV crossing [ns], -1 if none
+  TBranch* taggerwftrigtimebranch;
 
   int numberOfEventsGenerated;
   int numberOfTimesWaterTubeHit;

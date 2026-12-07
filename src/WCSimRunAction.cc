@@ -135,6 +135,7 @@ void WCSimRunAction::CreateNewOutputFile(){
     taggerwfpeaktimebranch = 0;
     taggerwfintegralbranch = 0;
     taggerwfbranch = 0;
+    taggerwftrigtimebranch = 0;
     if(wcsimdetector->GetIncludeAmBeTagger()){
       taggernpebranch = WCSimTree->Branch("tagger_npe", &tagger_npe, "tagger_npe/I");
       taggerwfpeakbranch = WCSimTree->Branch("tagger_wf_peak", &tagger_wf_peak, "tagger_wf_peak/D");
@@ -146,6 +147,8 @@ void WCSimRunAction::CreateNewOutputFile(){
       bgonscintbranch = WCSimTree->Branch("bgo_nscint_created", &bgo_nscint_created, "bgo_nscint_created/I");
       bgoncherbranch = WCSimTree->Branch("bgo_ncher_created", &bgo_ncher_created, "bgo_ncher_created/I");
       bgonphottrackedbranch = WCSimTree->Branch("bgo_nphot_tracked", &bgo_nphot_tracked, "bgo_nphot_tracked/I");
+      if(wcsimdetector->GetTaggerSelfTrigger())
+        taggerwftrigtimebranch = WCSimTree->Branch("tagger_wf_trigger_time", &tagger_wf_trigger_time, "tagger_wf_trigger_time/D");
     }
 
   }

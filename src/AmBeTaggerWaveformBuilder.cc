@@ -45,7 +45,52 @@ WaveformBuilder::WaveformBuilder(G4double noiseSigma)
 // The time axis of a triggered waveform is therefore trigger-aligned, not the
 // global time.
 std::vector<G4double> WaveformBuilder::Build(
-    const std::vector<G4double>& photoelectronTimes) const
+    const std::vector<G4double>& photoelectronTimes, G4double* triggerTime) const
+{
+  G4int cross = -1;
+  const std::vector<G4double> waveform = BuildWindow(photoelectronTimes, StartTime(), cross);
+  if (triggerTime) *triggerTime = cross < 0 ? -1.0 : StartTime() + cross * SampleSpacing();
+  if (cross < 0) {
+    return waveform;
+  }
+  return AlignToTrigger(waveform, cross);
+}
+
+// Like the BGO's own trigger, which fires whenever its light crosses 10 mV
+// (e.g. a neutron-capture gamma tens of us after the source decay). The first
+// window is Build's, so events with prompt light come out exactly as Build.
+// Otherwise the next window starts 700 ns before the first photoelectron at or
+// after 2.3 us into the current one, so consecutive windows overlap and a pulse
+// straddling a window edge is seen whole. An event that never crosses keeps
+// the untriggered first window, as in Build.
+std::vector<G4double> WaveformBuilder::BuildSelfTriggered(
+    const std::vector<G4double>& photoelectronTimes, G4double& triggerTime) const
+{
+  std::vector<G4double> sorted(photoelectronTimes);
+  std::sort(sorted.begin(), sorted.end());
+  const G4double span = SampleCount() * SampleSpacing();
+
+  G4double start = StartTime();
+  G4int cross = -1;
+  const std::vector<G4double> first = BuildWindow(sorted, start, cross);
+  std::vector<G4double> waveform = first;
+  while (cross < 0) {
+    const std::vector<G4double>::const_iterator next =
+        std::lower_bound(sorted.begin(), sorted.end(), start + span - TriggerTime());
+    if (next == sorted.end()) {
+      triggerTime = -1.0;
+      return first;
+    }
+    start = *next - TriggerTime();
+    waveform = BuildWindow(sorted, start, cross);
+  }
+  triggerTime = start + cross * SampleSpacing();
+  return AlignToTrigger(waveform, cross);
+}
+
+std::vector<G4double> WaveformBuilder::BuildWindow(
+    const std::vector<G4double>& photoelectronTimes, G4double windowStart,
+    G4int& crossIndex) const
 {
   const G4int n = SampleCount();
   const G4double dt = SampleSpacing();
@@ -53,7 +98,7 @@ std::vector<G4double> WaveformBuilder::Build(
   std::vector<G4double> counts(n, 0.0);
   for (std::size_t i = 0; i < photoelectronTimes.size(); ++i) {
     const G4int k =
-        static_cast<G4int>(std::floor((photoelectronTimes[i] - StartTime()) / dt));
+        static_cast<G4int>(std::floor((photoelectronTimes[i] - windowStart) / dt));
     if (k >= 0 && k < n) counts[k] += 1.0;
   }
 
@@ -88,11 +133,16 @@ std::vector<G4double> WaveformBuilder::Build(
   const std::vector<G4double>::const_iterator cross =
       std::find_if(waveform.begin(), waveform.end(),
                    [](G4double v) { return v > kRefTriggerThreshold; });
-  if (cross == waveform.end()) {
-    return waveform;
-  }
-  const G4int shift = static_cast<G4int>(TriggerTime() / dt)
-      - static_cast<G4int>(cross - waveform.begin());
+  crossIndex = cross == waveform.end() ? -1 : static_cast<G4int>(cross - waveform.begin());
+  return waveform;
+}
+
+std::vector<G4double> WaveformBuilder::AlignToTrigger(
+    const std::vector<G4double>& waveform, G4int crossIndex) const
+{
+  const G4int n = SampleCount();
+  const G4double dt = SampleSpacing();
+  const G4int shift = static_cast<G4int>(TriggerTime() / dt) - crossIndex;
   std::vector<G4double> shifted(n, 0.0);
   for (G4int k = 0; k < n; ++k) {
     shifted[k] = noiseSigma_ > 0.0 ? G4RandGauss::shoot(0.0, noiseSigma_) : 0.0;

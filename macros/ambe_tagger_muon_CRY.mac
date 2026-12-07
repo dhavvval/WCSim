@@ -1,0 +1,46 @@
+# CRY cosmic muons aimed at the AmBe tagger, read event by event from a nuance
+# vector file by the muline generator (no GPS).
+#
+# muons.vec is written by grid_wcsim/AmBe_neutrons/send.py --tagger-sample muon
+# from a CRY v1.7 muon pool (Fermilab latitude, sea level). Each muon is aimed
+# through a box around the tagger housing (r 5.52 cm, global y -25.8 to
+# +21.4 cm) and starts on the plane y = 200 cm (16 cm above the tank lid at
+# 184.0 cm), or where it enters the hall air if that crossing is outside it.
+#
+# Vector file: one "$ begin ... $ end" block per event; "$ vertex x y z t" in cm
+# (global frame); "$ track PDG E dx dy dz flag" with E = total energy in MeV.
+# beamOn must not exceed the number of events in muons.vec (200 per file).
+#
+# Local test, from the build directory:
+#   cp /exp/annie/data/users/dajana/wcsim_tagger_work/pilot_macros/muon/vec/mu_0000.vec muons.vec
+#   ./WCSim macros/ambe_tagger_muon_CRY.mac
+# On the grid, run_job.sh copies the job's mu_NNNN.vec to muons.vec.
+#
+# Tagger and TaggerSelfTrigger are switched on in macros/jobOptions.mac.
+
+/run/verbose 1
+/tracking/verbose 0
+/hits/verbose 0
+/process/verbose 0
+/vis/disable
+
+/WCSim/PMTQEMethod   Multi_Tank_Types
+/WCSim/LAPPDQEMethod Multi_Tank_Types
+/WCSim/PMTCollEff on
+/control/execute macros/annie_daq.mac
+
+# No dark noise: every hit then comes from the muon event itself.
+/DarkRate/SetDetectorElement tank
+/DarkRate/SetDarkRate 0 kHz
+/DarkRate/SetDetectorElement mrd
+/DarkRate/SetDarkRate 0 kHz
+/DarkRate/SetDetectorElement facc
+/DarkRate/SetDarkRate 0 kHz
+
+/control/execute macros/setRandomParameters.mac
+
+/mygen/generator muline
+/mygen/vecfile muons.vec
+
+/WCSimIO/RootFile wcsim
+/run/beamOn 200

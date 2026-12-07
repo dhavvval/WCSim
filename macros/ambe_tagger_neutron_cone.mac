@@ -1,0 +1,70 @@
+# AmBe neutrons (AmBe_spectrum.dat) from the source volume of
+# ambe_tagger_gamma44_exactpos.mac, emitted only into the same 17 deg cone
+# around the tagger axis (+y) as the 4.44 MeV gammas there, to see what a
+# neutron flying straight at the BGO does in the BGO, its PMT and the tank.
+# Same as ambe_tagger_neutron.mac (isotropic) apart from the four /gps/ang
+# cone lines and the RootFile name.
+#
+# The tagger must be enabled in $WCSIM_BUILD/macros/jobOptions.mac:
+#   /WCSim/AmBe/IncludeAmBeTagger true
+#   /WCSim/AmBe/TaggerPosition 0 0 0 cm
+#   /WCSim/AmBe/TaggerRotation 0 0 0 deg
+#
+# Source cylinder: radius 3.9 mm, half-height 3.99 mm, axis along global +y,
+# centre (2, -186.579, 1681) mm (see ambe_tagger_gamma44_exactpos.mac).
+# Cone: 0-17 deg about +y, (1 - cos 17 deg)/2 = 2.19% of 4pi. Weight each
+# event by 0.0219 to compare with the isotropic source. Neutrons outside the
+# cone that scatter into the BGO are not in this sample (they are in
+# ambe_tagger_neutron.mac).
+# GPS iso convention: theta = 0 is along -z' of the angular frame, with
+# z' = ang/rot1 x ang/rot2 = x x z = -y, so theta = 0 points along +y.
+
+/run/verbose 1
+/tracking/verbose 0
+/hits/verbose 0
+/process/verbose 0
+/vis/disable
+
+/WCSim/PMTQEMethod   Multi_Tank_Types
+/WCSim/LAPPDQEMethod Multi_Tank_Types
+/WCSim/PMTCollEff on
+/control/execute macros/annie_daq.mac
+
+# No tank dark noise: any tank hit then comes from the gamma itself.
+/DarkRate/SetDetectorElement tank
+/DarkRate/SetDarkRate 0 kHz
+
+# No MRD dark noise
+/DarkRate/SetDetectorElement mrd
+/DarkRate/SetDarkRate 0 kHz
+
+# No FACC dark noise
+/DarkRate/SetDetectorElement facc
+/DarkRate/SetDarkRate 0 kHz
+
+/control/execute macros/setRandomParameters.mac
+
+/mygen/generator gps
+/gps/particle neutron
+/gps/ene/type Arb
+/gps/ene/emspec 1
+/gps/hist/type energy
+/gps/hist/file AmBe_spectrum.dat
+/gps/hist/inter Lin
+/gps/ang/type iso
+/gps/ang/rot1 1 0 0
+/gps/ang/rot2 0 0 1
+/gps/ang/mintheta 0 deg
+/gps/ang/maxtheta 17 deg
+
+/gps/pos/type Volume
+/gps/pos/shape Cylinder
+/gps/pos/radius 3.9 mm
+/gps/pos/halfz 3.99 mm
+/gps/pos/rot1 1 0 0
+/gps/pos/rot2 0 0 -1
+/gps/pos/centre 2 -186.579 1681 mm
+
+/WCSimIO/RootFile ambe_tagger_neutron_cone
+/WCSimIO/SaveTracksOnDemand true
+/run/beamOn 1000
